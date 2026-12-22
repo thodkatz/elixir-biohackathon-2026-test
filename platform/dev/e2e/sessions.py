@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1831,6 +1832,9 @@ def main() -> None:
     if not (standalone / "server.js").exists():
         sys.exit("FAIL: run `npm ci && npm run build` in platform/agui/copilotkit-chat first")
     shutil.copytree(APP / ".next" / "static", standalone / ".next" / "static", dirs_exist_ok=True)
+    # a SIGTERM (a timeout, a stopped task) through the finally, which stops the fake agent and the UI, and atexit:
+    # Python's default action skips both
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
     if args.sessions:
         data = args.sessions
     else:

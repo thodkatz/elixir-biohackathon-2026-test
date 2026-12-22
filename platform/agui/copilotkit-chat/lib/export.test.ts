@@ -5,12 +5,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { bundleJson, exportJournals, outputItems, toOpenWebUIChat } from "./export.ts";
 import type { Bundle, ExportedMessage, OpenWebUIChat } from "./export.ts";
 import { rebuild } from "./rebuild.ts";
+import { tmpDir } from "./test-tmp.ts";
 
 const CHAT = path.join(import.meta.dirname, "..");
 const FIXTURES = path.join(CHAT, "..", "..", "dev", "tests", "fixtures", "agui-record");
@@ -128,7 +128,7 @@ test("an empty journal is a chat with no messages", async () => {
   const c = toOpenWebUIChat(await rebuild(J(7), []));
   assert.deepEqual([c.title, c.chat.history.currentId, c.chat.messages, c.archived], ["Untitled", null, [], false]);
   assert.deepEqual(c.chat.history.messages, Object.create(null)); // null-prototype: see toOpenWebUIChat
-  const empty = await exportJournals(await fs.mkdtemp(path.join(os.tmpdir(), "export-")), "final", { now: NOW });
+  const empty = await exportJournals(await tmpDir("export-"), "final", { now: NOW });
   assert.deepEqual([empty.chats, empty.tags], [[], []]);
 });
 
@@ -223,7 +223,7 @@ test("outputItems: a tool error, an unlisted role, and array content", () => {
 });
 
 test("the command writes the bundle; a wrong mode is refused", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "export-cli-"));
+  const dir = await tmpDir("export-cli-");
   const out = path.join(dir, "bundle.json");
   const node = [process.execPath, "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/export-journals.ts"];
   const { stdout } = await execFileP(node[0], [...node.slice(1), FIXTURES, out, "final"], { cwd: CHAT });
@@ -236,7 +236,7 @@ test("the command writes the bundle; a wrong mode is refused", async () => {
 });
 
 test("a missing journals directory exits 1", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "export-cli-"));
+  const dir = await tmpDir("export-cli-");
   const missing = path.join(dir, "no-such-dir");
   const node = [process.execPath, "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/export-journals.ts"];
   await assert.rejects(execFileP(node[0], [...node.slice(1), missing, path.join(dir, "bundle.json"), "final"], { cwd: CHAT }),

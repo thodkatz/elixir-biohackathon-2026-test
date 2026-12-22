@@ -3,14 +3,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { FSYNC_INTERVAL_MS, JOURNAL_SUFFIX, JournalWriter, idOfJournal, journalPath, parseJournal } from "./journal.ts";
 import type { Clock, JournalFs, NewLine } from "./journal.ts";
 import { ValidationError } from "./sessions.ts";
+import { tmpDir } from "./test-tmp.ts";
 
-const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), "journal-"));
+const tmp = () => tmpDir("journal-");
 const fixed = () => new Date("2026-11-03T12:00:00.000Z");
 
 // A clock whose timers run only when the test calls tick().

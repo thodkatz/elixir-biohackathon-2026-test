@@ -32,8 +32,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import atexit
 import json
 import os
+import shutil
+import signal
+import sys
 import tempfile
 import uuid
 from pathlib import Path
@@ -198,6 +202,10 @@ def main() -> None:
     if not args.key:
         ap.error("--key or SPE_AGENT_API_KEY is required")
     tmp = Path(tempfile.mkdtemp(prefix="fake-agent-"))
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
+    # sessions.py stops it with SIGTERM, which uvicorn re-raises once it has shut down: the default action would end
+    # the process without the atexit above, so exit by it instead
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
     run_log = args.run_log or tmp / "runs.jsonl"
     (tmp / "prompt.txt").write_text("You are a scripted test agent.")
     config = Config.model_validate({

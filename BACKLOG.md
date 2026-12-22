@@ -51,6 +51,10 @@ start reads this section; keep it short.
 
 <!-- - <item> — from <PR #n / review thread / spec Inputs for>, waits because <reason>. -->
 
+- `spe-rejoin-*` temp dirs: `docs/superpowers/plans/2026-11-08-agui-leave-running-chat/evidence/slice-1/rejoin_check.py`
+  makes one per run and never removes it — from #98 (tests' temp dirs, 2026-12-22); waits because it can't run any
+  more (its `app/rejoin-check` page is gone) and is kept as the slice's record: fix it if it is ever revived.
+
 - Runs browser: a chat's archive name is its slugged title (`run_archive/files/write_run.py`), so a canary typed into a title lands in `/reports/api/runs/<run>/chats/<frontend>/<chat>` (service and Caddy logs, browser history), against the canary hit viewer's decision 10, and lowercased, so the watcher misses it too. Address chats by position, or slug against the canary record; `test_no_route_takes_a_token` checks only that API placeholders are archive names — from #97's review (12), upstream's code, so an upstream PR; waits on the reconciliation's step 2.
 - Runs browser: the runs API lets everyone logged in read archived chats, AG-UI journals and `agent-runs.jsonl` in full, canary values included (the runs-browser spec's decision), while the canary hit viewer shows the same values only to the workspace's owner and admins (its decision 10). Decide which rule holds for chat content, and apply it in `sperange_report.py`'s `api()` — from #97's review (14); waits on the reconciliation's step 2 (a method point with upstream).
 - Runs browser: the `spe-experiments` template (`platform/coder/experiments-template/main.tf`) has no "Archived chats" app; upstream added it to `template/main.tf` only. Add the same `coder_app "chats"` with the experiments port — from #97's review (3); waits on the experiments port upstream.

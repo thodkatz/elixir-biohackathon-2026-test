@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { HttpAgent } from "@ag-ui/client";
@@ -11,6 +10,7 @@ import { Journals, shared } from "./sessions.ts";
 import { startTestAgent } from "./test-agent.ts";
 import { drain, installShutdown, shutdown } from "./shutdown.ts";
 import type { RunHandle, Shared } from "./sessions.ts";
+import { tmpDir } from "./test-tmp.ts";
 
 function state(): Shared {
   return { queue: new Map(), running: new Map(), closing: false };
@@ -95,7 +95,7 @@ test("installShutdown adds one SIGTERM listener however often it is called", () 
 });
 
 test("SIGTERM's shutdown against the recorder: a hanging run ends cancelled in its journal, exit 0", async () => {
-  const journals = new Journals(await fs.mkdtemp(path.join(os.tmpdir(), "shutdown-")));
+  const journals = new Journals(await tmpDir("shutdown-"));
   const server = await startTestAgent();
   const recorder = new SessionRecorder(() => journals);
   const id = randomUUID();

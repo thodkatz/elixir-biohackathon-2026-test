@@ -3,15 +3,15 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { deleteSession, getSession, listSessions, patchSession } from "./api.ts";
 import { Journals } from "./sessions.ts";
 import { seedRun } from "./test-journals.ts";
+import { tmpDir } from "./test-tmp.ts";
 
 async function tmpJournals(): Promise<Journals> {
-  return new Journals(await fs.mkdtemp(path.join(os.tmpdir(), "api-")));
+  return new Journals(await tmpDir("api-"));
 }
 
 const file = (j: Journals, id: string) => path.join(j.dir, `${id}.jsonl`);

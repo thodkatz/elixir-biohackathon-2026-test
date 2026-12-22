@@ -4,7 +4,6 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { EventType, HttpAgent } from "@ag-ui/client";
@@ -19,6 +18,7 @@ import { REFUSAL_MESSAGES, SessionRecorder } from "./recorder.ts";
 import { Journals, isRunning, shared } from "./sessions.ts";
 import { startTestAgent } from "./test-agent.ts";
 import type { TestAgent } from "./test-agent.ts";
+import { tmpDir } from "./test-tmp.ts";
 
 const NOT_SAVED = "this session could not be saved";
 const NO_NEW = "this run carries no new message";
@@ -26,7 +26,7 @@ const DUPLICATE = "this run was already recorded";
 const UNUSED = "http://127.0.0.1:9/unused";
 
 async function tmpJournals(opts: { fs?: JournalFs; clock?: Clock } = {}): Promise<Journals> {
-  return new Journals(await fs.mkdtemp(path.join(os.tmpdir(), "recorder-")), opts);
+  return new Journals(await tmpDir("recorder-"), opts);
 }
 
 async function setup(delayMs = 0, headerDelayMs = 0) {
@@ -607,7 +607,7 @@ test("decision 8: an append failing after five events aborts the agent request: 
       return super.append(id, line, durability);
     }
   }
-  const journals = new FailingAfterFive(await fs.mkdtemp(path.join(os.tmpdir(), "recorder-")));
+  const journals = new FailingAfterFive(await tmpDir("recorder-"));
   const recorder = new SessionRecorder(() => journals);
   const logged = mock.method(console, "error", () => {});
   try {
@@ -848,7 +848,7 @@ test("closing set while admission's journal read is pending: the run is refused,
       return conv;
     }
   }
-  const journals = new ClosesDuringLoad(await fs.mkdtemp(path.join(os.tmpdir(), "recorder-")));
+  const journals = new ClosesDuringLoad(await tmpDir("recorder-"));
   const recorder = new SessionRecorder(() => journals);
   try {
     const id = randomUUID();
@@ -875,7 +875,7 @@ test("closing set while run_start is being written: run_end cancelled, the agent
       if (line.type === "run_start") shared().closing = true;
     }
   }
-  const journals = new ClosesDuringRunStart(await fs.mkdtemp(path.join(os.tmpdir(), "recorder-")));
+  const journals = new ClosesDuringRunStart(await tmpDir("recorder-"));
   const recorder = new SessionRecorder(() => journals);
   try {
     const id = randomUUID();

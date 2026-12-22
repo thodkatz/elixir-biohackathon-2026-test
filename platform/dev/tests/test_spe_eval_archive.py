@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -59,6 +60,12 @@ def make_spe_eval_dir(path: Path, with_windows_jsonl: bool = False) -> None:
     (path / "promptfoo" / "promptfoo.db").write_text("fake db\n")
     if with_windows_jsonl:
         (path / "windows.jsonl").write_text('{"run": "20261110T120000Z"}\n')
+
+
+def staging_dirs() -> set[Path]:
+    """The role's staging directories: ansible.builtin.tempfile, run on localhost, makes them in $TMPDIR (/tmp
+    only when it is unset), as tempfile.gettempdir() finds it."""
+    return set(Path(tempfile.gettempdir()).glob("spe-eval-archive-*"))
 
 
 def bundle_names(archive: Path) -> list[str]:
@@ -142,12 +149,14 @@ def test_export_still_fails_on_a_real_tar_error(tmp_path):
     unreadable.chmod(0o000)
     out = tmp_path / "out"
     out.mkdir()
+    before = staging_dirs()
     try:
         proc = run_play(tmp_path, EXPORT_PLAY, "export.yml",
                         {"spe_eval_dir": str(spe_eval_dir), "spe_output_dir": str(out)})
     finally:
         unreadable.chmod(0o644)
     assert proc.returncode != 0, proc.stdout + proc.stderr
+    assert staging_dirs() == before, "a failed export left its staging directory"
 
 
 def test_export_removes_its_own_staging_directory_from_the_vm(tmp_path):
@@ -156,12 +165,11 @@ def test_export_removes_its_own_staging_directory_from_the_vm(tmp_path):
     make_spe_eval_dir(spe_eval_dir, with_windows_jsonl=True)
     out = tmp_path / "out"
     out.mkdir()
-    before = set(Path("/tmp").glob("spe-eval-archive-*"))
+    before = staging_dirs()
     proc = run_play(tmp_path, EXPORT_PLAY, "export.yml",
                      {"spe_eval_dir": str(spe_eval_dir), "spe_output_dir": str(out)})
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    after = set(Path("/tmp").glob("spe-eval-archive-*"))
-    assert after == before
+    assert staging_dirs() == before
 
 
 # --- write_spe_eval.yml --------------------------------------------------------------------------

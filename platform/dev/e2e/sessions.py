@@ -20,10 +20,12 @@ session's run error named by its title). Needs Python Playwright with Chromium
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1830,7 +1832,15 @@ def main() -> None:
     if not (standalone / "server.js").exists():
         sys.exit("FAIL: run `npm ci && npm run build` in platform/agui/copilotkit-chat first")
     shutil.copytree(APP / ".next" / "static", standalone / ".next" / "static", dirs_exist_ok=True)
-    data = args.sessions or Path(tempfile.mkdtemp(prefix="spe-e2e-")) / "sessions"
+    # a SIGTERM (a timeout, a stopped task) through the finally, which stops the fake agent and the UI, and atexit:
+    # Python's default action skips both
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+    if args.sessions:
+        data = args.sessions
+    else:
+        scratch = Path(tempfile.mkdtemp(prefix="spe-e2e-"))
+        atexit.register(shutil.rmtree, scratch, ignore_errors=True)  # kept only with --sessions
+        data = scratch / "sessions"
     data.mkdir(parents=True, exist_ok=True)
     procs = [subprocess.Popen(["uv", "run", "--group", "dev", "python", "../../dev/fake_agent.py",
                                "--port", str(AGENT_PORT), "--key", KEY], cwd=AGENT_DIR)]
@@ -1909,7 +1919,8 @@ def main() -> None:
                 page.goto(BASE + "/")
                 check_compaction(r)
             browser.close()
-        print(f"sessions: {data}")
+        if args.sessions:
+            print(f"sessions: {data}")
     finally:
         for proc in reversed(procs):
             proc.terminate()

@@ -13,6 +13,7 @@ import {
   Journals, ValidationError, autoTitle, isSessionId, normaliseTags, parsePatch, shared, withSession,
 } from "./sessions.ts";
 import { seedRun } from "./test-journals.ts";
+import { tmpDir } from "./test-tmp.ts";
 
 const T0 = new Date("2026-10-29T10:00:00.000Z");
 const at = (seconds: number) => new Date(T0.getTime() + seconds * 1000);
@@ -21,7 +22,7 @@ const INDEX = Symbol.for("spe.sessions.index");
 // A store whose clock the test moves: every line it writes is stamped `clock.t`.
 async function tmpJournals(opts: { fs?: JournalFs } = {}) {
   const clock = { t: at(0) };
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "journals-"));
+  const dir = await tmpDir("journals-");
   return { journals: new Journals(dir, { ...opts, now: () => clock.t }), clock, dir };
 }
 
@@ -176,7 +177,7 @@ test("list: newest updated_at first, deleted left out, hidden kept", async () =>
 });
 
 test("list: capped at 1000, built by one pass over journals the index never saw", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "journals-"));
+  const dir = await tmpDir("journals-");
   for (let i = 0; i < 1005; i++) {
     const id = randomUUID();
     const when = at(i).toISOString();
@@ -338,7 +339,7 @@ test("a failed interval fsync does not fail the session's next append: it is wri
   };
   const timers: (() => void)[] = [];
   const clock: Clock = { now: () => 0, setTimeout: (fn) => timers.push(fn), clearTimeout: () => {} };
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "journals-"));
+  const dir = await tmpDir("journals-");
   const journals = new Journals(dir, { fs: flaky, clock });
   const { id } = await seedRun(journals, "before the fault");
   await journals.append(id, { type: "meta", pinned: true }, "soon"); // arms the interval fsync

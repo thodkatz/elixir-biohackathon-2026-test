@@ -3,7 +3,7 @@ services:
   chat-ui:
     build: ../agui/copilotkit-chat
     ports:
-      - "127.0.0.1:${SPE_AGUI_UI_PORT:-3000}:3000"
+      - "127.0.0.1:${SPE_AGUI_UI_PORT:-3200}:3000"
     environment:
       AGENT_URL: http://agent:8100/agent
       AGENT_API_KEY: ${SPE_AGENT_API_KEY:-local-scripted}

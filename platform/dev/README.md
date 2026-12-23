@@ -1,7 +1,7 @@
 # Local AG-UI chat
 
 Run these commands from `platform/dev` with Docker Compose 2.24.4 or newer.
-Open http://127.0.0.1:3000 once Compose reports healthy. Anyone who can reach
+Open http://127.0.0.1:3200 once Compose reports healthy. Anyone who can reach
 that port can use the chat and read its history. Keep it on loopback.
 
 ## Test without a key
@@ -16,7 +16,7 @@ tool calls. Replies are scripted even if a provider key is present.
 
 ## Chat with a model
 
-Stop the scripted project first if it occupies port 3000. In Bash, with
+Stop the scripted project first if it occupies port 3200. In Bash, with
 `OPENAI_API_KEY` exported for your provider, run the following. Choose a model
 that supports tools and streaming. For another OpenAI-compatible provider,
 set `SPE_BASE_URL` to its API root before starting (default

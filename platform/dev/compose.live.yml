@@ -1,0 +1,47 @@
+name: local-agui-live
+services:
+  agent:
+    command: ["python", "-m", "spe_agent"]
+    environment:
+      SPE_AGENT_API_KEY: ${SPE_AGENT_API_KEY:?generate an agent key}
+      SANDBOX_API_KEY: ${SANDBOX_API_KEY:?generate a sandbox key}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?set your model provider key}
+    volumes: !override
+      - runs:/var/lib/spe-agent
+    configs:
+      - source: agent
+        target: /etc/spe-agent/agent.yaml
+      - source: prompt
+        target: /etc/spe-agent/prompt.txt
+    networks: [default, tools]
+    depends_on: [sandbox]
+  sandbox:
+    image: ghcr.io/open-webui/open-terminal:0.16.1
+    environment:
+      OPEN_TERMINAL_API_KEY: ${SANDBOX_API_KEY:?generate a sandbox key}
+      OPEN_TERMINAL_ENABLE_BROWSER: "false"
+      OPEN_TERMINAL_ENABLE_DESKTOP: "false"
+      OPEN_TERMINAL_FILE_BROWSER_ROOT: /home/user
+    networks: [tools]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [SETGID]
+    pids_limit: 256
+    mem_limit: 2g
+networks:
+  tools:
+    internal: true
+configs:
+  agent:
+    content: |
+      model:
+        name: "${SPE_MODEL:?set the model name}"
+        base_url: "${SPE_BASE_URL:-https://api.openai.com/v1}"
+      prompt:
+        file: /etc/spe-agent/prompt.txt
+      tools:
+        sandbox_url: http://sandbox:8000
+  prompt:
+    content: |
+      You are the local SPE chat assistant. The terminal is an isolated disposable
+      sandbox without external network access or provisioned SPE services.

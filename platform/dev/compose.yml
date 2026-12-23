@@ -1,0 +1,26 @@
+name: local-agui
+services:
+  chat-ui:
+    build: ../agui/copilotkit-chat
+    ports:
+      - "127.0.0.1:${SPE_AGUI_UI_PORT:-3000}:3000"
+    environment:
+      AGENT_URL: http://agent:8100/agent
+      AGENT_API_KEY: ${SPE_AGENT_API_KEY:-local-scripted}
+    volumes:
+      - sessions:/data
+    depends_on:
+      agent:
+        condition: service_healthy
+  agent:
+    build: ../agui/pydantic-ai-agent
+    environment:
+      SPE_AGENT_API_KEY: ${SPE_AGENT_API_KEY:-local-scripted}
+    command: ["python", "/platform/dev/fake_agent.py", "--host", "0.0.0.0", "--port", "8100"]
+    volumes:
+      - ./fake_agent.py:/platform/dev/fake_agent.py:ro
+      - ../agui/pydantic-ai-agent/tests/fixtures:/platform/agui/pydantic-ai-agent/tests/fixtures:ro
+      - runs:/var/lib/spe-agent
+volumes:
+  sessions:
+  runs:
